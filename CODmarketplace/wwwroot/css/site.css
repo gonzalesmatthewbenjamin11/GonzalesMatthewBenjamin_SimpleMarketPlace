@@ -1,0 +1,32 @@
+/* Clean card spacing and colors */
+body {
+    background-color: #f7f8fb;
+}
+
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.card {
+    border: none;
+    border-radius: 14px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #2b7cff, #007bff);
+    border: none;
+}
+
+.btn-outline-primary {
+    border-radius: 12px;
+}
+
+.badge-status {
+    font-size: 0.85rem;
+}
+
+.form-control, .form-select {
+    border-radius: 10px;
+}

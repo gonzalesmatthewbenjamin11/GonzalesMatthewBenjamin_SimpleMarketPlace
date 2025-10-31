@@ -1,0 +1,62 @@
+﻿@model CODmarketplace.Models.Item
+@{
+    ViewData["Title"] = Model.Title;
+    // We passed ViewBag.IsOwner from ItemsController
+    bool isOwner = ViewBag.IsOwner != null && (bool)ViewBag.IsOwner;
+}
+<div class="row">
+    <div class="col-md-6">
+        <div class="card position-relative">
+            <img src="@Model.ImageUrl" class="card-img-top" alt="@Model.Title" />
+
+            @if (Model.IsSold)
+            {
+                <!-- 🔑 SOLD badge overlay -->
+                <span class="badge bg-danger position-absolute top-0 start-0 m-2">SOLD</span>
+            }
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h3>@Model.Title</h3>
+            <p class="text-muted">@Model.Description</p>
+            <p class="h5">₱ @Model.Price</p>
+            <p><span class="badge bg-light text-dark">Seller: @Model.Seller.DisplayName</span></p>
+
+            @if (User?.Identity?.IsAuthenticated ?? false)
+            {
+                if (!isOwner)
+                {
+                    if (!Model.IsSold)
+                    {
+                        <!-- Buyer can only show interest if item is not sold -->
+                        <form asp-controller="Transactions" asp-action="Interest" method="post">
+                            <input type="hidden" name="itemId" value="@Model.Id" />
+                            <button class="btn btn-primary">
+                                <i class="bi bi-question-circle"></i> Is this still available?
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="alert alert-danger mt-2">
+                            This item has already been sold.
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="alert alert-secondary mt-2">
+                        You are the seller of this item.
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="alert alert-info mt-2">
+                    Please <a asp-controller="Account" asp-action="Login">login</a> to show interest.
+                </div>
+            }
+        </div>
+    </div>
+</div>

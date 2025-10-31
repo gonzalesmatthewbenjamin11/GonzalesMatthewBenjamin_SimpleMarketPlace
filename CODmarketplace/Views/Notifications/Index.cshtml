@@ -1,0 +1,188 @@
+﻿@model List<CODmarketplace.Models.Notification>
+@using CODmarketplace.Models
+@using System.Security.Claims
+
+@{
+    ViewData["Title"] = "Notifications";
+    var currentUserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+}
+
+<div class="row">
+    <div class="col-lg-8">
+
+        <!-- 🔑 Clear All button at the top -->
+        @if (Model.Any())
+        {
+            <form asp-action="ClearAll" method="post" class="mb-3 text-end">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-sm btn-danger">
+                    <i class="bi bi-trash"></i> Clear All Notifications
+                </button>
+            </form>
+        }
+
+        @foreach (var n in Model.OrderByDescending(x => x.CreatedAt))
+        {
+            <div class="card mb-3 @(n.IsRead ? "border-secondary" : "border-info")">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <strong>@n.Title</strong>
+                    <small class="text-muted">@n.CreatedAt.ToLocalTime()</small>
+                </div>
+
+                <div class="card-body">
+                    <p class="card-text">@n.Message</p>
+
+                    <div class="mb-2">
+                        <span class="badge bg-light text-dark">Type: @n.Type</span>
+                        @if (n.Priority == 1)
+                        {
+                            <span class="badge bg-danger ms-2">High Priority</span>
+                        }
+                        @if (n.Transaction != null)
+                        {
+                            <span class="badge bg-light text-dark ms-2">
+                                Status: @n.Transaction.Status
+                            </span>
+                        }
+                    </div>
+
+                    @* Contextual actions *@
+                    @if (n.Transaction != null)
+                    {
+                        <div class="mt-2">
+                            @switch (n.Transaction.Status)
+                            {
+                                case TransactionStatus.Interested:
+                                    if (n.Transaction.SellerId == currentUserId)
+                                    {
+                                        <p class="text-muted">Waiting for your response</p>
+                                        <form asp-controller="Notifications" asp-action="SellerRespond" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="transactionId" value="@n.TransactionId" />
+                                            <input type="hidden" name="isAvailable" value="true" />
+                                            <button class="btn btn-sm btn-success"><i class="bi bi-check2-circle"></i> Yes</button>
+                                        </form>
+                                        <form asp-controller="Notifications" asp-action="SellerRespond" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="transactionId" value="@n.TransactionId" />
+                                            <input type="hidden" name="isAvailable" value="false" />
+                                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-circle"></i> No</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <p class="text-muted">Waiting for seller response</p>
+                                    }
+                                    break;
+
+                                case TransactionStatus.SellerRespondedYes:
+                                    if (n.Transaction.BuyerId == currentUserId)
+                                    {
+                                        <p class="text-muted">Please provide your shipping address</p>
+                                        <!-- Trigger modal -->
+                                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addressModal-@n.TransactionId">
+                                            <i class="bi bi-geo"></i> Provide Address
+                                        </button>
+
+                                        <!-- Modal -->
+                                        <div class="modal fade" id="addressModal-@n.TransactionId" tabindex="-1" aria-labelledby="addressModalLabel-@n.TransactionId" aria-hidden="true">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content">
+                                                    <form asp-controller="Notifications" asp-action="ProvideAddress" method="post">
+                                                        @Html.AntiForgeryToken()
+                                                        <div class="modal-header">
+                                                            <h5 class="modal-title" id="addressModalLabel-@n.TransactionId">Enter Shipping Address</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            <input type="hidden" name="transactionId" value="@n.TransactionId" />
+                                                            <div class="mb-3">
+                                                                <label for="addressInput-@n.TransactionId" class="form-label">Address</label>
+                                                                <textarea class="form-control" id="addressInput-@n.TransactionId" name="address" rows="3" required></textarea>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                            <button type="submit" class="btn btn-primary">Submit Address</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <p class="text-muted">Waiting for buyer to provide address</p>
+                                    }
+                                    break;
+
+                                case TransactionStatus.AddressProvided:
+                                    if (n.Transaction.SellerId == currentUserId)
+                                    {
+                                        <p class="text-muted">Buyer provided address. You may now accept COD.</p>
+                                        <p><strong>Shipping Address:</strong> @n.Transaction.ShippingAddress</p>
+                                        <form asp-controller="Notifications" asp-action="SellerAccept" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="transactionId" value="@n.TransactionId" />
+                                            <button class="btn btn-sm btn-outline-primary"><i class="bi bi-truck"></i> Accept COD</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <p class="text-muted">Waiting for seller to accept COD</p>
+                                    }
+                                    break;
+
+                                case TransactionStatus.SellerAccepted:
+                                case TransactionStatus.ShipmentScheduled:
+                                    <p class="text-success">COD accepted. Shipment scheduled.</p>
+                                    break;
+
+                                case TransactionStatus.Cancelled:
+                                    <p class="text-danger">Transaction cancelled.</p>
+                                    break;
+                            }
+
+                            @* Buyer cancel option before COD accepted *@
+                            @if (n.Transaction.BuyerId == currentUserId &&
+                                                (n.Transaction.Status == TransactionStatus.Interested || n.Transaction.Status == TransactionStatus.SellerRespondedYes))
+                            {
+                                <p class="text-muted">You can still cancel this transaction.</p>
+                                <form asp-controller="Notifications" asp-action="BuyerCancel" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="transactionId" value="@n.TransactionId" />
+                                    <button class="btn btn-sm btn-outline-warning"><i class="bi bi-x-octagon"></i> Cancel</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="card-footer text-end">
+                    @if (!n.IsRead)
+                    {
+                        <span class="badge bg-info">Unread</span>
+                        <form asp-action="MarkRead" method="post" class="d-inline ms-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@n.Id" />
+                            <button class="btn btn-sm btn-outline-secondary">Mark read</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Read</span>
+                    }
+
+                    <!-- 🔑 Remove button for each notification -->
+                    <form asp-action="Remove" method="post" class="d-inline ms-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@n.Id" />
+                        <button class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-x"></i> Remove
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>

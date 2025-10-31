@@ -1,0 +1,51 @@
+﻿@model CODmarketplace.ViewModels.ItemCreateViewModel
+
+@{
+    ViewData["Title"] = "Post Item";
+}
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <div class="card p-4 shadow-sm">
+            <h4 class="mb-3">Post a New Item</h4>
+            <hr />
+
+            <!-- enctype required for file upload -->
+            <form asp-action="Create" method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Price" class="form-label"></label>
+                    <input asp-for="Price" class="form-control" />
+                    <span asp-validation-for="Price" class="text-danger"></span>
+                </div>
+
+                <!-- File upload for image -->
+                <div class="mb-3">
+                    <label class="form-label">Upload Image</label>
+                    <input type="file" class="form-control" id="imageFile" name="imageFile" accept="image/*" />
+                    <div class="form-text">Choose an image to represent your item</div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Create
+                </button>
+                <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

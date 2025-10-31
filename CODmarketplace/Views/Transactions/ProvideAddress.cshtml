@@ -1,0 +1,25 @@
+﻿@model CODmarketplace.ViewModels.AddressViewModel
+@{
+    ViewData["Title"] = "Provide address";
+}
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <div class="card p-4">
+            <h4>Provide shipping address</h4>
+            <hr />
+            <form asp-action="ProvideAddress" method="post">
+                <input type="hidden" asp-for="TransactionId" />
+                <div class="mb-3">
+                    <label asp-for="Address" class="form-label"></label>
+                    <textarea asp-for="Address" class="form-control" rows="4" placeholder="Street, Barangay, City, Province, ZIP"></textarea>
+                    <span asp-validation-for="Address" class="text-danger"></span>
+                </div>
+                <button class="btn btn-primary"><i class="bi bi-geo-alt"></i> Submit address</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
